@@ -1,5 +1,6 @@
 #include <WiFi.h>
 #include <PubSubClient.h>
+#include "config.h"
 #include "AirQualityService.h"
 #include "MotionService.h"
 #include "WeightService.h"
@@ -10,19 +11,19 @@
 #include "TimeService.h"
 
 // WiFi credentials
-const char* ssid = "";
-const char* password = "";
+const char* ssid = WIFI_SSID;
+const char* password = WIFI_PASSWORD;
 
 // MQTT Broker settings
-const char* mqtt_broker = "";
-const int mqtt_port = 1883;
-const char* mqtt_user = "";  // Leave empty if no authentication
-const char* mqtt_password = "";  // Leave empty if no authentication
-const char* mqtt_client_id = "smart-litterbox";
+const char* mqtt_broker = MQTT_BROKER;
+const int mqtt_port = MQTT_PORT;
+const char* mqtt_user = MQTT_USER;
+const char* mqtt_password = MQTT_PASSWORD;
+const char* mqtt_client_id = MQTT_CLIENT_ID;
 
 // OTA settings
-const char* ota_hostname = "smart-litterbox";
-const char* ota_password = "";
+const char* ota_hostname = OTA_HOSTNAME;
+const char* ota_password = OTA_PASSWORD;
 
 // Time settings
 const long gmt_offset_sec = 3600;
@@ -57,6 +58,7 @@ bool motionCleared = true;  // Start with cleared state
 bool analysisMode = false;
 bool cleaningModeActive = false;
 unsigned long lastAnalysisMeasurement = 0;
+unsigned long lastCleaningAirMeasurement = 0;
 
 // Air Quality Services
 AirQualityService micsSensor(MICS_SENSOR_PIN, GAS_SAMPLES, GAS_WARMUP_TIME);
@@ -70,6 +72,9 @@ WeightService weightSensor(HX711_DOUT_PIN, HX711_SCK_PIN, HX711_CALIBRATION);
 // MQTT Service
 MqttService mqtt(ssid, password, mqtt_broker, mqtt_port, mqtt_user, mqtt_password, mqtt_client_id);
 
+// Time Service
+TimeService timeService(gmt_offset_sec, daylight_offset_sec, ntp_server_1, ntp_server_2);
+
 // Home Assistant Service
 HomeAssistantService homeAssistant(&mqtt, &timeService);
 
@@ -79,8 +84,6 @@ CatAnalyzerService catAnalyzer;
 // OTA Service
 OtaService ota(ota_hostname, ota_password);
 
-// Time Service
-TimeService timeService(gmt_offset_sec, daylight_offset_sec, ntp_server_1, ntp_server_2);
 
 unsigned long lastReconnectAttempt = 0;
 unsigned long lastPublish = 0;
@@ -228,10 +231,32 @@ void loop() {
       catAnalyzer.AnalyzeWeight(weight);
       homeAssistant.publishWeight(weight);
     }
+    
+    if (micsSensor.isReady()) {
+      homeAssistant.publishAirQualitySensor(
+        HomeAssistantService::TOPIC_AIRQUALITY_MICS,
+        micsSensor.getAirQuality(),
+        micsSensor.getBaseline(),
+        micsSensor.getDelta()
+      );
+    }
   }
   
+  // Cleaning mode: sample air quality at 2 Hz
+  if (cleaningModeActive && (millis() - lastCleaningAirMeasurement >= 500UL)) {
+    lastCleaningAirMeasurement = millis();
+    if (micsSensor.isReady()) {
+      homeAssistant.publishAirQualitySensor(
+        HomeAssistantService::TOPIC_AIRQUALITY_MICS,
+        micsSensor.getAirQuality(),
+        micsSensor.getBaseline(),
+        micsSensor.getDelta()
+      );
+    }
+  }
+
   // Publish sensor data periodically (skip during analysis mode)
-  if (!analysisMode && ! cleaningModeActive) {
+  if (!analysisMode && !cleaningModeActive) {
     unsigned long now = millis();
     if (now - lastPublish > PUBLISH_INTERVAL) {
       lastPublish = now;
