@@ -2,6 +2,8 @@
 
 An ESP32-C6 based smart litter box monitor that tracks cat visits, measures waste weight, and monitors air quality. Integrates with Home Assistant via MQTT autodiscovery. The project goal was to use cheap electronics to modify an off the shelf litterbox into a smart litterbox.
 
+Disclaimer: This project implemented with support of CoPilot. Architecture is mine, but some of the methods are fully implemented by CoPilot.
+
 ## Hardware
 
 | Component | Model | Role |
@@ -26,18 +28,23 @@ In addition to this, I designed two PCBs for the project. One that is mounted to
 
 ## Configuration
 
-Open `smart-litterbox.ino` and fill in the credentials at the top of the file:
+Fill in your credentials in `config.h`:
 
 ```cpp
-const char* ssid = "";              // WiFi SSID
-const char* password = "";          // WiFi password
-const char* mqtt_broker = "";       // MQTT broker address
-const char* mqtt_user = "";         // MQTT username (optional)
-const char* mqtt_password = "";     // MQTT password (optional)
-const char* ota_password = "";      // OTA password (optional)
+#define WIFI_SSID ""
+#define WIFI_PASSWORD ""
+
+#define MQTT_BROKER ""
+#define MQTT_PORT 1883
+#define MQTT_USER ""        // Leave empty if no authentication
+#define MQTT_PASSWORD ""    // Leave empty if no authentication
+#define MQTT_CLIENT_ID ""
+
+#define OTA_HOSTNAME ""
+#define OTA_PASSWORD ""
 ```
 
-Adjust the timezone if needed:
+Adjust the timezone if needed in `smart-litterbox.ino`:
 
 ```cpp
 const long gmt_offset_sec = 3600;       // UTC+1
