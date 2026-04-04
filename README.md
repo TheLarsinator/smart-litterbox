@@ -1,6 +1,6 @@
 # Smart Litter Box
 
-An ESP32-C6 based smart litter box monitor that tracks cat visits, measures waste weight, and monitors air quality. Integrates with Home Assistant via MQTT autodiscovery.
+An ESP32-C6 based smart litter box monitor that tracks cat visits, measures waste weight, and monitors air quality. Integrates with Home Assistant via MQTT autodiscovery. The project goal was to use cheap electronics to modify an off the shelf litterbox into a smart litterbox.
 
 ## Hardware
 
@@ -10,6 +10,9 @@ An ESP32-C6 based smart litter box monitor that tracks cat visits, measures wast
 | Gas sensor | MICS-5524 | Air quality / odor detection (A1) |
 | PIR motion sensor | HW740 | Presence detection (GPIO 2) |
 | Load cell amplifier | HX711 | Weight measurement (DOUT=20, SCK=19) |
+| Load cells | 4x 50 kg | Sensing elements for weight |
+
+In addition to this, I designed two PCBs for the project. One that is mounted to the ceiling of the litterbox. It houses the ESP32, the MICS-5524 and the PIR sensor. The second board is mounted to the back of the litterbox and houses the HX711 as well as a micro-usb port for powering. A cable goes into the litterbox to connect to the first PCB.
 
 ## Features
 
@@ -83,6 +86,20 @@ All topics are prefixed with `esp/smart-litterbox/`.
 - [HX711](https://github.com/bogde/HX711) — load cell library
 - ArduinoOTA (included with ESP32 Arduino core)
 
-## Author
+## Hardware installation
 
-Lars van der Lee
+![Completed litterbox](docs/images/litterbox.jpg)
+
+The internal PCB is mounted in a small casing and attached to the ceiling of the litterbox. It houses the ESP32-C6, the MICS-5524 gas sensor, and the PIR motion sensor.
+
+![Internal PCB](docs/images/internal-pcb.jpg)
+
+![Internal PCB mounted to ceiling](docs/images/internal-pcb-mounted.jpg)
+
+From it, a cable with communications and power goes to the external PCB on the back of the litterbox. The external PCB houses the HX711 load cell amplifier and a micro-USB port for power.
+
+![External PCB mounted on back](docs/images/external-pcb.jpg)
+
+The four load cells are mounted under the base of the litterbox in a cross pattern, one at each corner.
+
+![Load cells mounted under the base](docs/images/loadcells.jpg)
